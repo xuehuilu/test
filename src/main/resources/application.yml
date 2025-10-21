@@ -1,0 +1,98 @@
+server:
+  port: 8080
+  servlet:
+    context-path: /
+  tomcat:
+    max-threads: 200
+    max-connections: 8192
+
+spring:
+  application:
+    name: tastien-code-scan-agent
+  
+  profiles:
+    active: dev
+  
+  jackson:
+    default-property-inclusion: non_null
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: Asia/Shanghai
+    serialization:
+      write-dates-as-timestamps: false
+      indent-output: true
+  
+  webflux:
+    multipart:
+      max-in-memory-size: 10MB
+      max-disk-usage-per-part: 100MB
+
+# Qwen API 配置
+qwen:
+  api:
+    # 阿里云DashScope API地址
+    url: https://dashscope.aliyuncs.com/api/v1/services/aigc/text-generation/generation
+    # API密钥，需要在环境变量或配置文件中设置
+    key: ${QWEN_API_KEY:your-api-key-here}
+  # 模型名称
+  model: qwen-max
+  # 请求超时时间（秒）
+  timeout: 120
+
+# 代码扫描配置
+code-scan:
+  # 默认扫描配置
+  default:
+    max-caller-depth: 3
+    max-callee-depth: 3
+    enable-config-scan: true
+    timeout-minutes: 30
+    verbose-mode: false
+  
+  # 并发配置
+  concurrency:
+    file-scan-parallel: 5
+    code-analysis-parallel: 3
+    max-scan-tasks: 10
+  
+  # 缓存配置
+  cache:
+    scan-result-ttl: 3600  # 扫描结果缓存时间（秒）
+    max-cache-size: 1000   # 最大缓存条目数
+
+# 日志配置
+logging:
+  level:
+    com.tastien.codescan: DEBUG
+    org.springframework: INFO
+    reactor.netty: INFO
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{50} - %msg%n"
+  file:
+    name: logs/tastien-code-scan-agent.log
+    max-size: 100MB
+    max-history: 30
+
+# Actuator 监控配置
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: always
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+
+# 应用信息
+info:
+  app:
+    name: Tastien Code Scan Agent
+    description: Code reliability scanning agent using Qwen3-32B model
+    version: 1.0.0-SNAPSHOT
+  build:
+    java-version: ${java.version}
+    spring-boot-version: ${spring-boot.version}
