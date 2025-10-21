@@ -1,0 +1,40 @@
+server:
+  port: 8080
+
+spring:
+  devtools:
+    restart:
+      enabled: true
+    livereload:
+      enabled: true
+
+# 开发环境的Qwen API配置
+qwen:
+  api:
+    url: https://dashscope.aliyuncs.com/api/v1/services/aigc/text-generation/generation
+    key: ${QWEN_API_KEY:your-dev-api-key-here}
+  model: qwen-max
+  timeout: 60
+
+# 开发环境的代码扫描配置
+code-scan:
+  default:
+    max-caller-depth: 2
+    max-callee-depth: 2
+    enable-config-scan: true
+    timeout-minutes: 15
+    verbose-mode: true
+  
+  concurrency:
+    file-scan-parallel: 3
+    code-analysis-parallel: 2
+    max-scan-tasks: 5
+
+# 开发环境日志配置
+logging:
+  level:
+    com.tastien.codescan: DEBUG
+    org.springframework.web: DEBUG
+    reactor.netty.http.client: DEBUG
+  pattern:
+    console: "%d{HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"

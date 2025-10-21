@@ -1,0 +1,63 @@
+server:
+  port: 8080
+  tomcat:
+    max-threads: 500
+    max-connections: 10000
+
+# 生产环境的Qwen API配置
+qwen:
+  api:
+    url: https://dashscope.aliyuncs.com/api/v1/services/aigc/text-generation/generation
+    key: ${QWEN_API_KEY}
+  model: qwen-max
+  timeout: 180
+
+# 生产环境的代码扫描配置
+code-scan:
+  default:
+    max-caller-depth: 5
+    max-callee-depth: 5
+    enable-config-scan: true
+    timeout-minutes: 60
+    verbose-mode: false
+  
+  concurrency:
+    file-scan-parallel: 10
+    code-analysis-parallel: 5
+    max-scan-tasks: 20
+  
+  cache:
+    scan-result-ttl: 7200  # 2小时
+    max-cache-size: 5000
+
+# 生产环境日志配置
+logging:
+  level:
+    com.tastien.codescan: INFO
+    org.springframework: WARN
+    reactor.netty: WARN
+  pattern:
+    file: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{50} - %msg%n"
+  file:
+    name: /var/log/tastien-code-scan-agent/application.log
+    max-size: 500MB
+    max-history: 60
+  logback:
+    rollingpolicy:
+      max-file-size: 500MB
+      total-size-cap: 10GB
+
+# 生产环境监控配置
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: when-authorized
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+        step: 30s

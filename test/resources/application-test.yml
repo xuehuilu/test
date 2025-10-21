@@ -1,0 +1,41 @@
+spring:
+  application:
+    name: tastien-code-scan-agent-test
+
+# 测试环境的Qwen API配置
+qwen:
+  api:
+    url: http://localhost:8080/mock-qwen-api  # 使用Mock API
+    key: test-api-key
+  model: qwen-test
+  timeout: 10
+
+# 测试环境的代码扫描配置
+code-scan:
+  default:
+    max-caller-depth: 1
+    max-callee-depth: 1
+    enable-config-scan: false
+    timeout-minutes: 5
+    verbose-mode: false
+  
+  concurrency:
+    file-scan-parallel: 2
+    code-analysis-parallel: 1
+    max-scan-tasks: 3
+
+# 测试环境日志配置
+logging:
+  level:
+    com.tastien.codescan: DEBUG
+    org.springframework: WARN
+    reactor.netty: WARN
+  pattern:
+    console: "%d{HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"
+
+# 禁用Actuator端点
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
