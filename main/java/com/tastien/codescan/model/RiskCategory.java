@@ -51,26 +51,51 @@ public enum RiskCategory {
     private final String name;
     private final String description;
 
+    /**
+     * Creates a RiskCategory with the specified identifier, display name, and description.
+     *
+     * @param id         numeric identifier for the category
+     * @param name       human-readable category name (in Chinese)
+     * @param description explanatory text describing the risk category
+     */
     RiskCategory(int id, String name, String description) {
         this.id = id;
         this.name = name;
         this.description = description;
     }
 
+    /**
+     * Retrieves the numeric identifier for this risk category.
+     *
+     * @return the numeric identifier of this risk category
+     */
     public int getId() {
         return id;
     }
 
+    /**
+     * Gets the display name of the risk category.
+     *
+     * @return the display name of the risk category
+     */
     public String getName() {
         return name;
     }
 
+    /**
+     * The human-readable description of the risk category.
+     *
+     * @return the risk category's descriptive text
+     */
     public String getDescription() {
         return description;
     }
 
     /**
-     * 根据ID获取风险类别
+     * Finds the RiskCategory with the specified id.
+     *
+     * @param id the numeric identifier of the risk category to look up
+     * @return the matching RiskCategory, or {@code null} if no category has the given id
      */
     public static RiskCategory getById(int id) {
         for (RiskCategory category : values()) {
@@ -81,6 +106,11 @@ public enum RiskCategory {
         return null;
     }
 
+    /**
+     * Formats the risk category as a single-line string containing its id, name, and description.
+     *
+     * @return a string in the form RiskCategory{id=&lt;id&gt;, name='&lt;name&gt;', description='&lt;description&gt;'}
+     */
     @Override
     public String toString() {
         return String.format("RiskCategory{id=%d, name='%s', description='%s'}", id, name, description);

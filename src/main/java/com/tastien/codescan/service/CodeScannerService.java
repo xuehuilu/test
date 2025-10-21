@@ -39,6 +39,9 @@ public class CodeScannerService {
     // 存储扫描状态
     private final Map<String, ScanResult> scanResults = new ConcurrentHashMap<>();
 
+    /**
+     * Constructs a CodeScannerService with the provided QwenClientService and initializes the JavaParser.
+     */
     @Autowired
     public CodeScannerService(QwenClientService qwenClientService) {
         this.qwenClientService = qwenClientService;
@@ -46,7 +49,14 @@ public class CodeScannerService {
     }
 
     /**
-     * 扫描项目代码
+     * Initiates a scan of the Java project specified by the request and aggregates the findings into a ScanResult.
+     *
+     * Performs Java file discovery, analyzes each file for reliability risks, and stores aggregated results under a generated scanId.
+     * On success the returned ScanResult contains the collected risk items, computed statistics, scanned file counts, status set to COMPLETED, and end time.
+     * On failure the ScanResult status is set to FAILED and the errorMessage and end time are populated.
+     *
+     * @param request scan configuration including the project path and optional include/exclude filters and depth settings
+     * @return the ScanResult containing status, collected risk items, statistics, scanned file counts, and any error message
      */
     public Mono<ScanResult> scanProject(ScanRequest request) {
         String scanId = UUID.randomUUID().toString();
@@ -100,7 +110,11 @@ public class CodeScannerService {
     }
 
     /**
-     * 扫描单个Java文件
+     * Scan a single Java file and produce detected risk items.
+     *
+     * <p>If the file cannot be read or an error occurs during analysis, an empty list is returned.</p>
+     *
+     * @return a list of RiskItem objects found in the file, or an empty list if reading or analysis fails
      */
     private Mono<List<RiskItem>> scanJavaFile(Path javaFile, ScanRequest request, ScanResult scanResult) {
         logger.debug("扫描文件: {}", javaFile);
@@ -123,7 +137,12 @@ public class CodeScannerService {
     }
 
     /**
-     * 分析Java代码
+     * Analyze a Java source file and produce detected reliability risk items.
+     *
+     * @param javaFile the path to the Java file being analyzed
+     * @param content the Java source content of the file
+     * @param request the scan request containing analysis configuration
+     * @return a list of detected {@code RiskItem} instances for the file; an empty list if no risks are found or if parsing/analysis fails
      */
     private Mono<List<RiskItem>> analyzeJavaCode(Path javaFile, String content, ScanRequest request) {
         try {
@@ -154,8 +173,13 @@ public class CodeScannerService {
     }
 
     /**
-     * 提取代码片段
-     */
+         * Extracts code segments (methods) and their metadata from the given compilation unit.
+         *
+         * @param cu       the parsed Java compilation unit to traverse
+         * @param javaFile the source file path used to populate each segment's file path
+         * @return         a list of CodeSegment objects containing file path, class name, method name,
+         *                 starting line number, and the method's code snippet
+         */
     private List<CodeSegment> extractCodeSegments(CompilationUnit cu, Path javaFile) {
         List<CodeSegment> segments = new ArrayList<>();
         
@@ -166,7 +190,11 @@ public class CodeScannerService {
     }
 
     /**
-     * 分析代码片段
+     * Analyze a code segment and produce detected risk items.
+     *
+     * @param segment the code fragment (file, class, method, line, and source) to analyze
+     * @param request scan configuration and context used to build the analysis prompt
+     * @return a List of RiskItem describing risks found in the segment; an empty list if no risks are found or if analysis fails
      */
     private Mono<List<RiskItem>> analyzeCodeSegment(CodeSegment segment, ScanRequest request) {
         // 构建上下文信息
@@ -181,7 +209,11 @@ public class CodeScannerService {
     }
 
     /**
-     * 构建分析上下文
+     * Build a textual context describing the code segment and optional depth configuration.
+     *
+     * @param segment the code segment containing file path, class, method, line number, and code snippet
+     * @param request the scan request that may include depth configuration to include in the context
+     * @return a multi-line string with file path, class name, method name, line number, and depth configuration details when available
      */
     private String buildAnalysisContext(CodeSegment segment, ScanRequest request) {
         StringBuilder context = new StringBuilder();
@@ -202,7 +234,15 @@ public class CodeScannerService {
     }
 
     /**
-     * 解析分析结果
+     * Creates one or more RiskItem objects from an analysis result string for a given code segment.
+     *
+     * <p>If the analysis result indicates a risk or problem, a RiskItem is populated with the segment's
+     * metadata (file path, class, method, line, code snippet), a description derived from the analysis
+     * result, a heuristic risk level, an identified risk category, and a default confidence score.
+     *
+     * @param analysisResult the textual analysis result returned by the analyzer
+     * @param segment the code segment that the analysis result refers to
+     * @return a list of parsed RiskItem objects; returns an empty list when no risk is identified or on parse failure
      */
     private List<RiskItem> parseAnalysisResult(String analysisResult, CodeSegment segment) {
         List<RiskItem> riskItems = new ArrayList<>();
@@ -245,7 +285,10 @@ public class CodeScannerService {
     }
 
     /**
-     * 识别风险类别
+     * Maps an analysis result text to a RiskCategory based on keyword matching.
+     *
+     * @param analysisResult the textual analysis output to inspect for risk-related keywords
+     * @return the matched RiskCategory; if no keywords match, returns {@link RiskCategory#RUNTIME_EXCEPTION_HANDLING}
      */
     private RiskCategory identifyRiskCategory(String analysisResult) {
         String lowerResult = analysisResult.toLowerCase();
@@ -267,7 +310,12 @@ public class CodeScannerService {
     }
 
     /**
-     * 查找Java文件
+     * Collects Java source file paths from the project directory, applying default exclusions (target, build, .git)
+     * and optional include/exclude filters from the request.
+     *
+     * @param request contains the projectPath to scan and optional includedFiles/excludedFiles lists to filter results
+     * @return a list of Paths for Java files that match the configured filters
+     * @throws IOException if an I/O error occurs while walking the project file tree
      */
     private List<Path> findJavaFiles(ScanRequest request) throws IOException {
         Path projectPath = Paths.get(request.getProjectPath());
@@ -298,7 +346,12 @@ public class CodeScannerService {
     }
 
     /**
-     * 计算统计信息
+     * Compute scan statistics from the provided risk items.
+     *
+     * Populates total risk count, a map of counts per RiskCategory, and counts for each severity level (HIGH, MEDIUM, LOW).
+     *
+     * @param riskItems the list of RiskItem instances to aggregate
+     * @return a ScanStatistics instance with totalRiskCount, riskCategoryCount, highRiskCount, mediumRiskCount, and lowRiskCount populated
      */
     private ScanResult.ScanStatistics calculateStatistics(List<RiskItem> riskItems) {
         ScanResult.ScanStatistics statistics = new ScanResult.ScanStatistics();
@@ -337,21 +390,29 @@ public class CodeScannerService {
     }
 
     /**
-     * 获取扫描结果
+     * Retrieve the scan result associated with the given scan identifier.
+     *
+     * @param scanId the unique identifier of the scan
+     * @return the ScanResult for the specified scanId, or `null` if no result exists
      */
     public ScanResult getScanResult(String scanId) {
         return scanResults.get(scanId);
     }
 
     /**
-     * 获取所有扫描结果
+     * Retrieve all stored scan results.
+     *
+     * @return a snapshot list of all stored {@link ScanResult} objects; modifying the returned list does not affect the internal store
      */
     public List<ScanResult> getAllScanResults() {
         return new ArrayList<>(scanResults.values());
     }
 
     /**
-     * 删除扫描结果
+     * Remove a stored scan result by its identifier.
+     *
+     * @param scanId the scan identifier to remove
+     * @return `true` if a ScanResult was removed, `false` if no entry existed for the given identifier
      */
     public boolean deleteScanResult(String scanId) {
         return scanResults.remove(scanId) != null;
@@ -367,6 +428,15 @@ public class CodeScannerService {
         private int lineNumber;
         private String code;
 
+        /**
+         * Creates a CodeSegment representing a contiguous fragment of source code within a file.
+         *
+         * @param filePath   the path to the source file containing the segment
+         * @param className  the name of the enclosing class or interface
+         * @param methodName the name of the method or member that contains the segment
+         * @param lineNumber the starting line number of the segment in the source file
+         * @param code       the source code snippet for the segment
+         */
         public CodeSegment(Path filePath, String className, String methodName, int lineNumber, String code) {
             this.filePath = filePath;
             this.className = className;
@@ -375,12 +445,36 @@ public class CodeScannerService {
             this.code = code;
         }
 
-        // Getter方法
+        /**
+ * The file system path of the source file containing this code segment.
+ *
+ * @return the Path to the source file for this code segment
+ */
         public Path getFilePath() { return filePath; }
-        public String getClassName() { return className; }
-        public String getMethodName() { return methodName; }
-        public int getLineNumber() { return lineNumber; }
-        public String getCode() { return code; }
+        /**
+ * Gets the name of the class that contains this code segment.
+ *
+ * @return the class name for the code segment
+ */
+public String getClassName() { return className; }
+        /**
+ * Gets the method name for this code segment.
+ *
+ * @return the method name, or {@code null} if not set
+ */
+public String getMethodName() { return methodName; }
+        /**
+ * Gets the starting line number of the code segment.
+ *
+ * @return the line number where the code segment begins
+ */
+public int getLineNumber() { return lineNumber; }
+        /**
+ * Get the source code snippet represented by this segment.
+ *
+ * @return the code snippet for the segment
+ */
+public String getCode() { return code; }
     }
 
     /**
@@ -391,16 +485,33 @@ public class CodeScannerService {
         private final List<CodeSegment> segments = new ArrayList<>();
         private String currentClassName;
 
+        /**
+         * Creates a visitor that collects code segments (classes and methods) for the given source file.
+         *
+         * @param filePath the path of the Java source file to be visited
+         */
         CodeSegmentVisitor(Path filePath) {
             this.filePath = filePath;
         }
 
+        /**
+         * Records the current class or interface name for subsequent method visits and continues traversal.
+         *
+         * @param n   the visited class or interface declaration node
+         * @param arg the visitor argument (unused)
+         */
         @Override
         public void visit(ClassOrInterfaceDeclaration n, Void arg) {
             currentClassName = n.getNameAsString();
             super.visit(n, arg);
         }
 
+        /**
+         * Visits a method declaration node, captures its metadata and source fragment, and adds a corresponding CodeSegment to the collected segments.
+         *
+         * @param n   the method declaration AST node being visited
+         * @param arg the visitor argument (unused)
+         */
         @Override
         public void visit(MethodDeclaration n, Void arg) {
             String methodName = n.getNameAsString();
@@ -411,6 +522,11 @@ public class CodeScannerService {
             super.visit(n, arg);
         }
 
+        /**
+         * Collected code segments extracted from the visited AST.
+         *
+         * @return the list of collected CodeSegment instances (may be empty)
+         */
         List<CodeSegment> getSegments() {
             return segments;
         }

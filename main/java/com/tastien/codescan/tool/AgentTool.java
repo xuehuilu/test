@@ -14,24 +14,31 @@ import com.fasterxml.jackson.annotation.JsonTypeInfo;
 public interface AgentTool {
     
     /**
-     * 工具名称
-     */
+ * The tool's canonical name.
+ *
+ * @return the tool's name used to identify it
+ */
     String getName();
     
     /**
-     * 工具描述
-     */
+ * Provides a short human-readable description of the tool.
+ *
+ * @return the tool's description text
+ */
     String getDescription();
     
     /**
-     * 执行工具功能
-     * @param parameters 工具参数
-     * @return 执行结果
-     */
+ * Execute the tool using the provided parameters and produce an execution result.
+ *
+ * @param parameters the inputs required by the tool to perform its operation
+ * @return the result of execution, including any outputs and status information
+ */
     ToolResult execute(ToolParameters parameters);
     
     /**
-     * 获取工具的JSON Schema定义
-     */
+ * Provides the JSON Schema that defines this tool's expected parameters.
+ *
+ * @return the JSON Schema for the tool's parameters as a JSON-formatted string
+ */
     String getParametersSchema();
 }

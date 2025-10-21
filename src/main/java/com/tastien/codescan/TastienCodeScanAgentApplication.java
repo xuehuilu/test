@@ -23,6 +23,15 @@ public class TastienCodeScanAgentApplication {
     
     private static final Logger logger = LoggerFactory.getLogger(TastienCodeScanAgentApplication.class);
 
+    /**
+     * Application entry point that bootstraps the Tastien Code Scan Agent and logs startup information.
+     *
+     * <p>Starts the Spring Boot application, determines protocol, port, and context path from the environment,
+     * attempts to resolve the host address, and logs local/external access URLs, active profiles, API documentation URL,
+     * and a list of available API endpoints. On any startup failure the process exits with status 1.</p>
+     *
+     * @param args command-line arguments forwarded to SpringApplication.run
+     */
     public static void main(String[] args) {
         try {
             // 启动Spring Boot应用
