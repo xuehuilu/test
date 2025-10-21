@@ -34,16 +34,46 @@ public class ConfigurationTool implements AgentTool {
         "bootstrap.yaml"
     );
 
+    /**
+     * Provide the tool's name.
+     *
+     * @return the tool name "configuration".
+     */
     @Override
     public String getName() {
         return "configuration";
     }
 
+    /**
+     * Locate Spring Boot application configuration such as database, cache, and message queue settings.
+     *
+     * @return a short human-readable description of the tool's purpose
+     */
     @Override
     public String getDescription() {
         return "查找Spring Boot应用的配置信息，包括数据库、缓存、消息队列等配置";
     }
 
+    /**
+     * Executes the configuration discovery and analysis workflow for a project.
+     *
+     * Parses configuration files found under the given project path (and any additional paths),
+     * aggregates parsed configurations, and optionally analyzes database, cache, message queue,
+     * and timeout-related settings according to the provided parameters.
+     *
+     * @param parameters a {@code ConfigurationParameters} instance describing the project path,
+     *                   optional additional config paths and keys to extract, and boolean flags
+     *                   controlling which analyses to run; if a different parameter type is
+     *                   supplied the method returns a failure ToolResult.
+     * @return a {@code ToolResult} containing a map with keys:
+     *         - "configFiles": list of discovered configuration file paths (strings),
+     *         - "configurations": map of parsed configurations per file,
+     *         - "databaseConfig" (optional): database-related findings,
+     *         - "cacheConfig" (optional): cache-related findings,
+     *         - "messageQueueConfig" (optional): message-queue-related findings,
+     *         - "timeoutConfig" (optional): timeout-related findings;
+     *         on error returns a failure ToolResult with an error message.
+     */
     @Override
     public ToolResult execute(ToolParameters parameters) {
         if (!(parameters instanceof ConfigurationParameters)) {
@@ -93,6 +123,16 @@ public class ConfigurationTool implements AgentTool {
         }
     }
 
+    /**
+     * Provide the JSON Schema that describes the parameters accepted by this tool.
+     *
+     * <p>The schema requires "projectPath" and documents optional fields:
+     * "configPaths" (additional config file paths), "configKeys" (specific keys to extract),
+     * and boolean analysis flags "analyzeDatabase", "analyzeCache", "analyzeMessageQueue",
+     * and "analyzeTimeout" (all default to true).
+     *
+     * @return a JSON string containing the parameters schema for the configuration tool
+     */
     @Override
     public String getParametersSchema() {
         return """
@@ -114,7 +154,12 @@ public class ConfigurationTool implements AgentTool {
     }
 
     /**
-     * 查找配置文件
+     * Locate Spring Boot configuration files under common resource directories and any additional paths.
+     *
+     * @param projectPath     the root path of the project to search (absolute or relative)
+     * @param additionalPaths optional list of specific file paths to include; paths that are not absolute are resolved relative to {@code projectPath}
+     * @return a list of filesystem Paths for configuration files that match known configuration patterns
+     * @throws IOException if an I/O error occurs while accessing the filesystem during the search
      */
     private List<Path> findConfigurationFiles(String projectPath, List<String> additionalPaths) throws IOException {
         List<Path> configFiles = new ArrayList<>();
@@ -159,7 +204,10 @@ public class ConfigurationTool implements AgentTool {
     }
 
     /**
-     * 判断是否为配置文件
+     * Determine whether the given file's name matches any known configuration file patterns.
+     *
+     * @param file the file path to check
+     * @return `true` if the file name matches a configured pattern (supports `*` wildcards), `false` otherwise
      */
     private boolean isConfigFile(Path file) {
         String fileName = file.getFileName().toString();
@@ -175,7 +223,13 @@ public class ConfigurationTool implements AgentTool {
     }
 
     /**
-     * 解析配置文件内容
+     * Parse multiple configuration files into a map of their parsed contents and, if requested, extract specific keys.
+     *
+     * @param configFiles list of paths to configuration files to parse
+     * @param configKeys optional list of dot-separated keys to extract from each parsed configuration; if provided,
+     *                   a second entry named "<filename>_filtered" will be added for each file containing found key-value pairs
+     * @return a map where each file's name maps to its parsed configuration (as a Map<String, Object>); when configKeys are
+     *         provided, additional entries with the file name suffixed by "_filtered" contain only the extracted key-value pairs
      */
     private Map<String, Object> parseConfigurations(List<Path> configFiles, List<String> configKeys) {
         Map<String, Object> allConfigurations = new HashMap<>();
@@ -206,7 +260,13 @@ public class ConfigurationTool implements AgentTool {
     }
 
     /**
-     * 解析单个配置文件
+     * Parse a single configuration file into a map representation.
+     *
+     * Parses the file at the given path according to its extension: YAML (.yml/.yaml) or Java properties (.properties).
+     *
+     * @param configFile the path to the configuration file to parse
+     * @return a map containing the file's configuration keys and values; an empty map if the file type is unsupported or no content is parsed
+     * @throws IOException if an I/O error occurs while reading the file
      */
     private Map<String, Object> parseConfigFile(Path configFile) throws IOException {
         String fileName = configFile.getFileName().toString();
@@ -221,7 +281,11 @@ public class ConfigurationTool implements AgentTool {
     }
 
     /**
-     * 解析YAML文件
+     * Parse a YAML file and produce a map of its top-level mapping.
+     *
+     * @param yamlFile the path to the YAML file to parse
+     * @return a Map containing the YAML's top-level keys and values; empty if the file does not contain a mapping
+     * @throws IOException if the file cannot be read
      */
     private Map<String, Object> parseYamlFile(Path yamlFile) throws IOException {
         try (InputStream inputStream = Files.newInputStream(yamlFile)) {
@@ -235,7 +299,11 @@ public class ConfigurationTool implements AgentTool {
     }
 
     /**
-     * 解析Properties文件
+     * Parse a Java properties file into a map of property keys to their values.
+     *
+     * @param propertiesFile the path to the .properties file to parse
+     * @return a map where each key is a property name and each value is the property's string value
+     * @throws IOException if an I/O error occurs while reading the file
      */
     private Map<String, Object> parsePropertiesFile(Path propertiesFile) throws IOException {
         Properties properties = new Properties();
@@ -251,7 +319,11 @@ public class ConfigurationTool implements AgentTool {
     }
 
     /**
-     * 获取嵌套属性值
+     * Retrieve a nested value from a hierarchical map using a dot-separated key.
+     *
+     * @param config the root map containing nested maps as values
+     * @param key    the dot-separated path (e.g., "spring.datasource.url") to the desired value
+     * @return       the value at the specified path, or `null` if any segment is missing or an intermediate value is not a map
      */
     private Object getNestedValue(Map<String, Object> config, String key) {
         String[] keys = key.split("\\.");
@@ -269,7 +341,10 @@ public class ConfigurationTool implements AgentTool {
     }
 
     /**
-     * 分析数据库配置
+     * Extracts database-related configuration sections from aggregated configuration maps.
+     *
+     * @param configurations a map of parsed configuration objects keyed by filename (each value typically a nested map)
+     * @return a map containing any discovered database configuration entries; possible keys include "datasource", "jpa", and "mybatis"
      */
     private Map<String, Object> analyzeDatabaseConfig(Map<String, Object> configurations) {
         Map<String, Object> dbConfig = new HashMap<>();
@@ -296,7 +371,11 @@ public class ConfigurationTool implements AgentTool {
     }
 
     /**
-     * 分析缓存配置
+     * Extracts cache-related settings from the aggregated configuration map.
+     *
+     * @param configurations aggregated per-file configuration data keyed by file name
+     * @return a map containing any discovered cache configuration entries:
+     *         "redis" for values under "spring.redis" and "cache" for values under "spring.cache"; empty if none found
      */
     private Map<String, Object> analyzeCacheConfig(Map<String, Object> configurations) {
         Map<String, Object> cacheConfig = new HashMap<>();
@@ -317,8 +396,11 @@ public class ConfigurationTool implements AgentTool {
     }
 
     /**
-     * 分析消息队列配置
-     */
+         * Extracts message queue-related configuration entries from the aggregated parsed configurations.
+         *
+         * @param configurations aggregated map of parsed configuration sections (typically keyed by file name)
+         * @return a map containing discovered message-queue configurations; may include the keys `"rabbitmq"` and/or `"kafka"` with their corresponding values, or be empty if none were found
+         */
     private Map<String, Object> analyzeMessageQueueConfig(Map<String, Object> configurations) {
         Map<String, Object> mqConfig = new HashMap<>();
         
@@ -338,7 +420,10 @@ public class ConfigurationTool implements AgentTool {
     }
 
     /**
-     * 分析超时配置
+     * Extracts timeout-related configuration entries from the aggregated configurations.
+     *
+     * @param configurations a map of parsed configuration sections keyed by file name
+     * @return a map containing found timeout-related entries (e.g. `"httpclient"` and/or `"server"`), empty if none found
      */
     private Map<String, Object> analyzeTimeoutConfig(Map<String, Object> configurations) {
         Map<String, Object> timeoutConfig = new HashMap<>();
@@ -359,7 +444,11 @@ public class ConfigurationTool implements AgentTool {
     }
 
     /**
-     * 在所有配置中查找指定的配置值
+     * Locate a configuration value identified by a dot-separated key across the provided configuration maps.
+     *
+     * @param configurations a map of parsed configuration sections (typically keyed by filename) to their value maps
+     * @param key            a dot-separated path (e.g. "spring.datasource.url") to look up within each configuration map
+     * @return               the first matching value found for the key, or {@code null} if none is found
      */
     private Object findConfigValue(Map<String, Object> configurations, String key) {
         for (Object config : configurations.values()) {

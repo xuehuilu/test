@@ -28,13 +28,23 @@ public class CodeScanController {
     
     private final CodeScanAgent codeScanAgent;
 
+    /**
+     * Create a CodeScanController with the provided CodeScanAgent.
+     *
+     * @param codeScanAgent the agent used to perform code analysis operations and retrieve scan results
+     */
     @Autowired
     public CodeScanController(CodeScanAgent codeScanAgent) {
         this.codeScanAgent = codeScanAgent;
     }
 
     /**
-     * 启动代码扫描
+     * Start a code scan for the provided project request.
+     *
+     * @param request the scan request containing the target project path and scan configuration
+     * @return a response entity body map containing operation results:
+     *         - on success: `success` = true, `message`, `scanId`, and `scanResult`;
+     *         - on failure: `success` = false and `message` describing the error.
      */
     @PostMapping("/scan")
     public Mono<ResponseEntity<Map<String, Object>>> startScan(@Valid @RequestBody ScanRequest request) {
@@ -62,7 +72,13 @@ public class CodeScanController {
     }
 
     /**
-     * 获取扫描结果
+     * Retrieve the scan result for the given scan identifier.
+     *
+     * If a result exists, the response contains `success=true` and the `scanResult` and is returned with HTTP 200.
+     * If no result is found, the response indicates `success=false` with an error message and HTTP 404 is returned.
+     *
+     * @param scanId the identifier of the scan to retrieve
+     * @return a ResponseEntity containing a map with a `success` flag and either `scanResult` (when found) or `message` (when not found)
      */
     @GetMapping("/scan/{scanId}")
     public ResponseEntity<Map<String, Object>> getScanResult(@PathVariable String scanId) {
@@ -83,7 +99,12 @@ public class CodeScanController {
     }
 
     /**
-     * 获取所有扫描结果
+     * Retrieves all code scan results.
+     *
+     * @return a ResponseEntity whose body is a map with keys:
+     *         - "success": `true`
+     *         - "scanResults": the list of ScanResult objects
+     *         - "total": the number of scan results
      */
     @GetMapping("/scan")
     public ResponseEntity<Map<String, Object>> getAllScanResults() {
@@ -100,7 +121,15 @@ public class CodeScanController {
     }
 
     /**
-     * 删除扫描结果
+     * Deletes a previously stored scan result by its identifier.
+     *
+     * If a scan result with the given `scanId` exists it is removed and the response contains
+     * a success flag and a confirmation message; if not found the response indicates failure.
+     *
+     * @param scanId the identifier of the scan result to delete
+     * @return a ResponseEntity whose body (when present) is a map containing:
+     *         - `"success"`: `true` if the result was deleted, `false` otherwise;
+     *         - `"message"`: a human-readable status message; when the scan result is not found the response has no body and a 404 status
      */
     @DeleteMapping("/scan/{scanId}")
     public ResponseEntity<Map<String, Object>> deleteScanResult(@PathVariable String scanId) {
@@ -121,7 +150,10 @@ public class CodeScanController {
     }
 
     /**
-     * 分析单个代码片段
+     * Analyzes a single code snippet and returns the analysis outcome.
+     *
+     * @param request the request containing the code snippet to analyze, an optional filePath, and optional context
+     * @return a ResponseEntity whose body is a map containing `success` and `analysisResult` on success, or `success` and `message` on failure
      */
     @PostMapping("/analyze")
     public Mono<ResponseEntity<Map<String, Object>>> analyzeCodeSnippet(
@@ -151,7 +183,10 @@ public class CodeScanController {
     }
 
     /**
-     * 获取支持的风险类别
+     * Retrieve the list of supported risk categories.
+     *
+     * @return a ResponseEntity whose body is a map with keys:
+     *         "success" (boolean), "riskCategories" (List&lt;RiskCategory&gt;), and "total" (int)
      */
     @GetMapping("/risk-categories")
     public ResponseEntity<Map<String, Object>> getRiskCategories() {
@@ -168,7 +203,12 @@ public class CodeScanController {
     }
 
     /**
-     * 获取可用工具
+     * Retrieve the list of available scanning tools.
+     *
+     * The response body contains a `success` flag, a `tools` array where each entry is an object
+     * with `name` and `description`, and a `total` field with the number of tools.
+     *
+     * @return a map with keys `success` (boolean), `tools` (List of `{name, description}` objects), and `total` (integer)
      */
     @GetMapping("/tools")
     public ResponseEntity<Map<String, Object>> getAvailableTools() {
@@ -190,7 +230,14 @@ public class CodeScanController {
     }
 
     /**
-     * 健康检查
+     * Performs a health check of the scanning service and returns a HTTP response reflecting overall status.
+     *
+     * On success the response body contains "success" = true and "healthStatus" = the health details;
+     * HTTP status is 200 OK when the healthStatus overallStatus equals "HEALTHY", otherwise 503 Service Unavailable.
+     *
+     * On failure the response body contains "success" = false and "message" describing the error, and the HTTP status is 503 Service Unavailable.
+     *
+     * @return a ResponseEntity whose body is a map with health information or an error message; HTTP status is 200 when overall status is "HEALTHY", otherwise 503
      */
     @GetMapping("/health")
     public Mono<ResponseEntity<Map<String, Object>>> healthCheck() {
@@ -221,7 +268,11 @@ public class CodeScanController {
     }
 
     /**
-     * 全局异常处理
+     * Handle IllegalArgumentException by returning a 400 Bad Request response with error details.
+     *
+     * @param ex the IllegalArgumentException that occurred
+     * @return a ResponseEntity whose body is a map containing "success" set to `false` and "message"
+     *         with the exception message; the HTTP status is 400 Bad Request
      */
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<Map<String, Object>> handleIllegalArgumentException(IllegalArgumentException ex) {
@@ -234,6 +285,12 @@ public class CodeScanController {
         return ResponseEntity.badRequest().body(response);
     }
 
+    /**
+     * Handles uncaught exceptions during request processing and produces a 500 Internal Server Error response.
+     *
+     * @param ex the exception that was thrown
+     * @return a ResponseEntity with {"success": false, "message": "内部服务器错误"} and HTTP status 500
+     */
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, Object>> handleGenericException(Exception ex) {
         logger.error("处理请求时发生未知错误", ex);
@@ -253,26 +310,56 @@ public class CodeScanController {
         private String filePath;
         private String context;
 
+        /**
+         * The code snippet provided for analysis.
+         *
+         * @return the code snippet, or {@code null} if not set
+         */
         public String getCodeSnippet() {
             return codeSnippet;
         }
 
+        /**
+         * Sets the source code snippet to be analyzed.
+         *
+         * @param codeSnippet the code snippet text to analyze; may be null or empty
+         */
         public void setCodeSnippet(String codeSnippet) {
             this.codeSnippet = codeSnippet;
         }
 
+        /**
+         * The file path associated with the code snippet.
+         *
+         * @return the file path, or null if not set
+         */
         public String getFilePath() {
             return filePath;
         }
 
+        /**
+         * Sets the file path associated with the code snippet.
+         *
+         * @param filePath the file path to associate with the code snippet, may be null or empty if unknown
+         */
         public void setFilePath(String filePath) {
             this.filePath = filePath;
         }
 
+        /**
+         * The analysis context provided alongside the code snippet.
+         *
+         * @return the context string, or {@code null} if not provided
+         */
         public String getContext() {
             return context;
         }
 
+        /**
+         * Sets the contextual information associated with the analysis request.
+         *
+         * @param context additional information about the code snippet or scan (e.g., environment, intent, or notes)
+         */
         public void setContext(String context) {
             this.context = context;
         }

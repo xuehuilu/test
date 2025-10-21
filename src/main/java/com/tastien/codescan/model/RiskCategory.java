@@ -51,26 +51,51 @@ public enum RiskCategory {
     private final String name;
     private final String description;
 
+    /**
+     * Creates a RiskCategory with the specified identifier, display name, and description.
+     *
+     * @param id          the unique numeric identifier of the risk category
+     * @param name        the human-readable name of the risk category
+     * @param description a detailed description of the risk category
+     */
     RiskCategory(int id, String name, String description) {
         this.id = id;
         this.name = name;
         this.description = description;
     }
 
+    /**
+     * Get the identifier of the risk category.
+     *
+     * @return the category identifier
+     */
     public int getId() {
         return id;
     }
 
+    /**
+     * Provides the human-readable name of the risk category.
+     *
+     * @return the display name of the risk category
+     */
     public String getName() {
         return name;
     }
 
+    /**
+     * The detailed human-readable description of this risk category.
+     *
+     * @return the description text for the risk category
+     */
     public String getDescription() {
         return description;
     }
 
     /**
-     * 根据ID获取风险类别
+     * Lookup the risk category for the given identifier.
+     *
+     * @param id the category identifier to look up
+     * @return the matching RiskCategory, or {@code null} if no category has the given id
      */
     public static RiskCategory getById(int id) {
         for (RiskCategory category : values()) {
@@ -81,6 +106,11 @@ public enum RiskCategory {
         return null;
     }
 
+    /**
+     * Provide a compact string representation of the risk category.
+     *
+     * @return a string in the format "RiskCategory{id=<id>, name='<name>', description='<description>'}" containing the category's id, name, and description
+     */
     @Override
     public String toString() {
         return String.format("RiskCategory{id=%d, name='%s', description='%s'}", id, name, description);

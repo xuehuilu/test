@@ -15,10 +15,20 @@ public abstract class ToolParameters {
     
     private String type;
     
+    /**
+     * Retrieves the discriminator value that identifies the concrete ToolParameters subtype.
+     *
+     * @return the discriminator `type` used for polymorphic JSON deserialization (e.g., "stack_trace" or "configuration")
+     */
     public String getType() {
         return type;
     }
     
+    /**
+     * Set the discriminator value used for polymorphic JSON (de)serialization.
+     *
+     * @param type the discriminator string that determines the concrete ToolParameters subtype (e.g., "stack_trace" or "configuration")
+     */
     public void setType(String type) {
         this.type = type;
     }

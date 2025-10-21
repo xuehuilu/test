@@ -43,6 +43,12 @@ public class QwenClientService {
     private final ObjectMapper objectMapper;
     private final List<AgentTool> tools;
 
+    /**
+     * Construct a QwenClientService with the given tools and JSON mapper and initialize an HTTP client.
+     *
+     * @param tools        the available AgentTool implementations that the service may invoke
+     * @param objectMapper the Jackson ObjectMapper used for JSON serialization/deserialization
+     */
     public QwenClientService(List<AgentTool> tools, ObjectMapper objectMapper) {
         this.tools = tools;
         this.objectMapper = objectMapper;
@@ -53,7 +59,11 @@ public class QwenClientService {
     }
 
     /**
-     * 分析代码片段的可靠性风险
+     * Request a reliability analysis for a Java code snippet from the configured Qwen model, allowing the model to invoke tools as needed.
+     *
+     * @param codeSnippet the Java code to be analyzed
+     * @param context optional additional context or constraints to inform the analysis; may be null or empty
+     * @return the model's textual analysis and recommended fixes, or a default message indicating no valid analysis was produced
      */
     public Mono<String> analyzeCodeReliability(String codeSnippet, String context) {
         String systemPrompt = buildSystemPrompt();
@@ -75,7 +85,13 @@ public class QwenClientService {
     }
 
     /**
-     * 构建系统提示词
+     * Builds the system prompt that instructs the model to perform Java code reliability analysis.
+     *
+     * The prompt enumerates reliability risk categories to consider, advises use of tools for additional context
+     * (e.g., stack traces or configuration), and specifies the expected analysis output components:
+     * identified risks, severity, locations/code snippets, remediation suggestions, and confidence.
+     *
+     * @return the complete system prompt string used to guide the model's reliability analysis
      */
     private String buildSystemPrompt() {
         StringBuilder prompt = new StringBuilder();
@@ -108,7 +124,11 @@ public class QwenClientService {
     }
 
     /**
-     * 构建用户提示词
+     * Builds the user prompt that embeds the provided Java code snippet and optional contextual information for a reliability analysis request.
+     *
+     * @param codeSnippet the Java code to be analyzed; included verbatim inside a fenced code block
+     * @param context optional additional context or constraints to guide the analysis; may be null or empty
+     * @return the formatted prompt string to send to the model containing the code and any provided context
      */
     private String buildUserPrompt(String codeSnippet, String context) {
         StringBuilder prompt = new StringBuilder();
@@ -130,7 +150,13 @@ public class QwenClientService {
     }
 
     /**
-     * 构建工具定义
+     * Build tool definitions from registered AgentTool instances for inclusion in Qwen requests.
+     *
+     * Parses each tool's parameters schema into a parameter map and wraps the tool's name,
+     * description, and parameters into a `Tool` of type "function". Tools whose parameter
+     * schema cannot be parsed are skipped and a warning is logged.
+     *
+     * @return a list of `Tool` definitions representing available functions for the model
      */
     private List<Tool> buildToolDefinitions() {
         List<Tool> toolDefinitions = new ArrayList<>();
@@ -159,7 +185,10 @@ public class QwenClientService {
     }
 
     /**
-     * 调用Qwen API
+     * Send the given QwenRequest to the configured Qwen API and obtain a QwenResponse.
+     *
+     * @param request the request payload to send to the Qwen API
+     * @return a QwenResponse object when the call succeeds; the returned Mono will emit an error if the HTTP call fails or times out
      */
     private Mono<QwenResponse> callQwenAPI(QwenRequest request) {
         return webClient.post()
@@ -179,7 +208,13 @@ public class QwenClientService {
     }
 
     /**
-     * 处理响应，包括工具调用
+     * Process a Qwen API response and produce the final analysis text.
+     *
+     * If the response requests tool execution, runs the tools and continues the conversation using their results;
+     * otherwise returns the assistant message content or a default note when no content is present.
+     *
+     * @param response the QwenResponse to process, including choices, messages, and optional tool calls
+     * @return the final analysis text to present to the caller (or a descriptive message when no valid result is available)
      */
     private Mono<String> processResponse(QwenResponse response) {
         if (response.getChoices() == null || response.getChoices().isEmpty()) {
@@ -203,7 +238,11 @@ public class QwenClientService {
     }
 
     /**
-     * 处理工具调用
+     * Execute the model-requested tool calls and collect their results keyed by tool-call ID.
+     *
+     * @param toolCalls the list of tool calls containing function names and parameters to execute
+     * @return a Map mapping each tool-call ID to its corresponding ToolResult; if a tool is not found
+     *         or execution fails, the map contains a failure ToolResult describing the error
      */
     private Mono<Map<String, ToolResult>> processToolCalls(List<ToolCall> toolCalls) {
         Map<String, ToolResult> results = new HashMap<>();
@@ -231,7 +270,10 @@ public class QwenClientService {
     }
 
     /**
-     * 查找工具
+     * Finds the first registered AgentTool that exactly matches the given name.
+     *
+     * @param toolName the exact name of the tool to look up
+     * @return the first matching AgentTool, or `null` if no tool with that name is registered
      */
     private AgentTool findTool(String toolName) {
         return tools.stream()
@@ -241,7 +283,13 @@ public class QwenClientService {
     }
 
     /**
-     * 解析工具参数
+     * Convert a generic parameters map into a tool-specific ToolParameters instance.
+     *
+     * @param toolName   the tool identifier (e.g., "stack_trace", "configuration")
+     * @param parameters the raw parameters map to be converted into the tool's parameter type
+     * @return           a ToolParameters instance corresponding to the specified tool
+     * @throws JsonProcessingException if serialization or deserialization of the parameters fails
+     * @throws IllegalArgumentException if the given toolName is not recognized
      */
     private ToolParameters parseToolParameters(String toolName, Map<String, Object> parameters) 
             throws JsonProcessingException {
@@ -260,7 +308,16 @@ public class QwenClientService {
     }
 
     /**
-     * 使用工具结果继续对话
+     * Continue the Qwen conversation by sending the executed tool results and obtain the model's follow-up analysis.
+     *
+     * This method builds a user message containing the results of previously invoked tools, constructs a new
+     * QwenRequest (including the system prompt and an assistant note about tool usage), and calls the Qwen API
+     * to get a continued analysis based on those tool results.
+     *
+     * @param originalResponse the original Qwen API response that prompted tool invocation; used only to continue context
+     * @param toolResults a map from tool call IDs to their corresponding ToolResult objects describing success or error and any data
+     * @return the model's continued analysis content as a String; if the response contains no choices, returns the literal
+     *         "分析完成，但没有具体结果"
      */
     private Mono<String> continueConversationWithToolResults(QwenResponse originalResponse, 
                                                              Map<String, ToolResult> toolResults) {
