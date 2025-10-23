@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>变更风险评估系统</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <!-- 头部信息 -->
+        <header class="header">
+            <div class="header-content">
+                <h1>🛡️ 变更风险评估系统</h1>
+                <p class="subtitle">智能保险丝 · 从根本上杜绝小变更引发大事故</p>
+            </div>
+            <div class="change-info">
+                <div class="info-item">
+                    <span class="label">变更单号:</span>
+                    <span class="value" id="changeId">CHG-2025-10001</span>
+                </div>
+                <div class="info-item">
+                    <span class="label">提交人:</span>
+                    <span class="value" id="submitter">张三</span>
+                </div>
+                <div class="info-item">
+                    <span class="label">变更时间:</span>
+                    <span class="value" id="changeTime">2025-10-23 14:30:00</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- 核心风险等级 -->
+        <section class="risk-level-section">
+            <div class="risk-level-card">
+                <div class="level-header">
+                    <h2>综合风险等级</h2>
+                    <div class="level-badge" id="riskLevel">L3</div>
+                </div>
+                <div class="level-description" id="levelDescription">
+                    中等风险变更，建议进行灰度发布并加强监控
+                </div>
+                <div class="level-recommendations" id="levelRecommendations">
+                    <div class="recommendation-item">
+                        <span class="icon">👥</span>
+                        <span>需要架构师评审</span>
+                    </div>
+                    <div class="recommendation-item">
+                        <span class="icon">📊</span>
+                        <span>必须进行灰度发布</span>
+                    </div>
+                    <div class="recommendation-item">
+                        <span class="icon">🔍</span>
+                        <span>加强监控和告警</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 五大关键要素 -->
+        <section class="key-factors-section">
+            <h2>五大关键要素评估</h2>
+            <div class="factors-grid">
+                <div class="factor-card">
+                    <div class="factor-header">
+                        <span class="factor-icon">🎯</span>
+                        <h3>影响范围</h3>
+                    </div>
+                    <div class="factor-score">
+                        <div class="score-bar">
+                            <div class="score-fill" id="impactScope" style="width: 0%"></div>
+                        </div>
+                        <span class="score-text">0/100</span>
+                    </div>
+                    <p class="factor-desc" id="impactScopeDesc"></p>
+                </div>
+
+                <div class="factor-card">
+                    <div class="factor-header">
+                        <span class="factor-icon">⚠️</span>
+                        <h3>严重程度</h3>
+                    </div>
+                    <div class="factor-score">
+                        <div class="score-bar">
+                            <div class="score-fill" id="severity" style="width: 0%"></div>
+                        </div>
+                        <span class="score-text">0/100</span>
+                    </div>
+                    <p class="factor-desc" id="severityDesc"></p>
+                </div>
+
+                <div class="factor-card">
+                    <div class="factor-header">
+                        <span class="factor-icon">🔧</span>
+                        <h3>变更复杂度</h3>
+                    </div>
+                    <div class="factor-score">
+                        <div class="score-bar">
+                            <div class="score-fill" id="complexity" style="width: 0%"></div>
+                        </div>
+                        <span class="score-text">0/100</span>
+                    </div>
+                    <p class="factor-desc" id="complexityDesc"></p>
+                </div>
+
+                <div class="factor-card">
+                    <div class="factor-header">
+                        <span class="factor-icon">↩️</span>
+                        <h3>变更可逆性</h3>
+                    </div>
+                    <div class="factor-score">
+                        <div class="score-bar">
+                            <div class="score-fill reversible" id="reversibility" style="width: 0%"></div>
+                        </div>
+                        <span class="score-text">0/100</span>
+                    </div>
+                    <p class="factor-desc" id="reversibilityDesc"></p>
+                </div>
+
+                <div class="factor-card">
+                    <div class="factor-header">
+                        <span class="factor-icon">👁️</span>
+                        <h3>可观测程度</h3>
+                    </div>
+                    <div class="factor-score">
+                        <div class="score-bar">
+                            <div class="score-fill reversible" id="observability" style="width: 0%"></div>
+                        </div>
+                        <span class="score-text">0/100</span>
+                    </div>
+                    <p class="factor-desc" id="observabilityDesc"></p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 六大维度详细分析 -->
+        <section class="dimensions-section">
+            <h2>六大维度深度扫描</h2>
+            <div class="dimensions-container" id="dimensionsContainer">
+                <!-- 动态生成 -->
+            </div>
+        </section>
+
+        <!-- 风险项列表 -->
+        <section class="risks-section">
+            <h2>检测到的风险项</h2>
+            <div class="risks-container" id="risksContainer">
+                <!-- 动态生成 -->
+            </div>
+        </section>
+
+        <!-- 操作按钮区 -->
+        <section class="actions-section">
+            <div class="actions-container">
+                <button class="btn btn-danger" id="blockBtn">
+                    <span>🚫</span>
+                    熔断发布
+                </button>
+                <button class="btn btn-warning" id="reviewBtn">
+                    <span>👥</span>
+                    需要更多评审
+                </button>
+                <button class="btn btn-primary" id="exportBtn">
+                    <span>📄</span>
+                    导出报告
+                </button>
+                <button class="btn btn-success" id="approveBtn">
+                    <span>✅</span>
+                    通过评估
+                </button>
+            </div>
+        </section>
+
+        <!-- 评估详情模态框 -->
+        <div class="modal" id="detailModal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3 id="modalTitle">风险详情</h3>
+                    <span class="close" id="closeModal">&times;</span>
+                </div>
+                <div class="modal-body" id="modalBody">
+                    <!-- 动态内容 -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
